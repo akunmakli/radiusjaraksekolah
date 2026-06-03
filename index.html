@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Hitung Jarak ke Sekolah</title>
+  <meta name="description" content="Aplikasi hitung jarak lokasi pengguna ke sekolah dengan proxy API agar bebas CORS." />
+
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#2563eb" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <header class="app-header">
+    <h1>Hitung Jarak ke Sekolah</h1>
+    <p>Versi proxy. Data wilayah dan sekolah diambil lewat Netlify Function agar tidak terkena blokir browser.</p>
+  </header>
+
+  <main class="app-layout">
+    <section class="control-panel">
+      <div class="card">
+        <h2>1. Lokasi Saya</h2>
+        <button id="btnLocate" class="primary-btn">Gunakan Lokasi Saya</button>
+
+        <div class="input-grid">
+          <label>Latitude
+            <input type="number" id="latInput" step="any" placeholder="-5.5483" />
+          </label>
+          <label>Longitude
+            <input type="number" id="lngInput" step="any" placeholder="95.3238" />
+          </label>
+        </div>
+
+        <button id="btnManual" class="secondary-btn">Pakai Lokasi Manual</button>
+        <p class="hint">Klik peta juga bisa dipakai untuk memilih lokasi awal.</p>
+      </div>
+
+      <div class="card">
+        <h2>2. Wilayah Sekolah</h2>
+
+        <label>Provinsi
+          <select id="provinceSelect">
+            <option value="">Memuat provinsi...</option>
+          </select>
+        </label>
+
+        <label class="mt">Kabupaten/Kota
+          <select id="citySelect" disabled>
+            <option value="">Pilih provinsi dulu</option>
+          </select>
+        </label>
+
+        <label class="mt">Kecamatan
+          <select id="districtSelect" disabled>
+            <option value="">Pilih kabupaten/kota dulu</option>
+          </select>
+        </label>
+
+        <p class="hint">Pilih wilayah tempat sekolah berada.</p>
+      </div>
+
+      <div class="card">
+        <h2>3. Kategori dan Radius</h2>
+
+        <label>Kategori sekolah
+          <select id="categorySelect">
+            <option value="SD">SD</option>
+            <option value="SMP">SMP</option>
+            <option value="SMA">SMA</option>
+            <option value="SMK">SMK</option>
+            <option value="MI">MI</option>
+            <option value="MTS">MTs</option>
+            <option value="MA">MA</option>
+          </select>
+        </label>
+
+        <label class="mt">Radius
+          <select id="radiusSelect">
+            <option value="1000">1 km</option>
+            <option value="3000" selected>3 km</option>
+            <option value="5000">5 km</option>
+            <option value="10000">10 km</option>
+            <option value="15000">15 km</option>
+            <option value="25000">25 km</option>
+          </select>
+        </label>
+
+        <button id="btnLoadSchools" class="primary-btn mt">Ambil Data Sekolah</button>
+
+        <div class="summary" id="summary">
+          Pilih lokasi, wilayah, kategori, dan radius.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>4. Cari dan Pilih Sekolah</h2>
+
+        <label>Cari nama sekolah
+          <input type="search" id="searchInput" placeholder="Contoh: negeri 1, sman 1, al azhar" disabled />
+        </label>
+
+        <label class="mt">Nama sekolah
+          <select id="schoolSelect" disabled>
+            <option value="">Ambil data sekolah dulu</option>
+          </select>
+        </label>
+
+        <button id="btnCalculate" class="primary-btn mt" disabled>Hitung Jarak</button>
+
+        <div class="result-box" id="resultBox">
+          Jarak akan tampil setelah sekolah dipilih.
+        </div>
+      </div>
+
+      <div class="card school-card">
+        <h2>Daftar Sekolah Dalam Radius</h2>
+        <div id="schoolList" class="school-list">
+          <p class="empty-state">Belum ada data sekolah.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Status Data</h2>
+        <div class="debug-box" id="debugBox">Belum ada proses ambil data.</div>
+      </div>
+    </section>
+
+    <section class="map-panel">
+      <div id="map"></div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <span>Data sekolah diambil lewat proxy API. Peta hanya dipakai untuk tampilan dan hitung jarak.</span>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
