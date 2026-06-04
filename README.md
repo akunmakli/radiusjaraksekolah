@@ -1,67 +1,25 @@
-# Peta Sekolah Proxy V11
+# Peta Sekolah Fallback Manual V12
 
-Versi ini dibuat untuk mengatasi error:
+Versi ini memperbaiki masalah `gagal memuat provinsi`.
 
-- Failed to fetch
-- Sumber kosong
-- Gagal memuat provinsi
+## Perbaikan
 
-## Penyebab
+- Provinsi tidak lagi diambil dari API.
+- Daftar provinsi disimpan lokal di aplikasi.
+- Kabupaten/kota dan kecamatan mencoba Netlify Function, Emsifa, dan Wilayah.id.
+- Ada input kode kecamatan manual sebagai cadangan.
 
-Browser sering memblokir permintaan langsung ke API wilayah/sekolah karena CORS atau jaringan. Karena itu versi ini memakai Netlify Function sebagai proxy.
+## Cara pakai
 
-## Penting
-
-Jangan deploy versi ini dengan Netlify Drop biasa jika function tidak aktif.
-
-Gunakan salah satu cara ini:
-
-### Cara 1: Netlify CLI
-
-```bash
-npm install -g netlify-cli
-cd peta-sekolah-proxy-v11
-netlify login
-netlify deploy --prod
-```
-
-Saat ditanya publish directory, isi:
-
-```text
-.
-```
-
-### Cara 2: GitHub
-
-1. Upload folder ini ke repository GitHub.
-2. Di Netlify, pilih Add new project.
-3. Pilih Import from Git.
-4. Pilih repository.
-5. Deploy.
-
-## File penting
-
-```text
-index.html
-style.css
-script.js
-netlify.toml
-netlify/functions/api.js
-```
-
-## Cara pakai aplikasi
-
-1. Buka link Netlify.
-2. Klik Gunakan Lokasi Saya.
-3. Pilih provinsi.
-4. Pilih kabupaten/kota.
-5. Pilih kecamatan.
-6. Pilih kategori sekolah.
-7. Pilih radius.
+1. Deploy lewat GitHub ke Netlify.
+2. Buka link Netlify.
+3. Klik Gunakan Lokasi Saya.
+4. Pilih provinsi.
+5. Pilih kabupaten/kota dan kecamatan jika berhasil.
+6. Jika gagal, isi kode kecamatan manual.
+7. Pilih kategori dan radius.
 8. Klik Ambil Data Sekolah.
-9. Pilih sekolah.
-10. Jarak akan tampil.
 
 ## Catatan
 
-Data sekolah diambil dari API sekolah berbasis NPSN. Peta hanya dipakai untuk tampilan dan hitung jarak.
+Jika fungsi Netlify belum aktif, provinsi tetap muncul. Tetapi data sekolah bisa tetap gagal jika semua API luar tidak bisa diakses dari browser.

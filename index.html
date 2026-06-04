@@ -16,7 +16,7 @@
 <body>
   <header class="app-header">
     <h1>Hitung Jarak ke Sekolah</h1>
-    <p>Versi proxy. Data wilayah dan sekolah diambil lewat Netlify Function agar tidak terkena blokir browser.</p>
+    <p>Provinsi dimuat lokal. Jika API wilayah gagal, gunakan kode kecamatan manual.</p>
   </header>
 
   <main class="app-layout">
@@ -59,7 +59,11 @@
           </select>
         </label>
 
-        <p class="hint">Pilih wilayah tempat sekolah berada.</p>
+        <label class="mt">Kode kecamatan manual
+          <input type="text" id="manualDistrictInput" placeholder="Contoh: 110101 atau 11.01.01" />
+        </label>
+
+        <p class="hint">Provinsi dimuat lokal. Jika kabupaten/kota atau kecamatan gagal, isi kode kecamatan manual.</p>
       </div>
 
       <div class="card">
@@ -134,7 +138,7 @@
   </main>
 
   <footer class="app-footer">
-    <span>Data sekolah diambil lewat proxy API. Peta hanya dipakai untuk tampilan dan hitung jarak.</span>
+    <span>Data sekolah diambil lewat proxy atau fallback API. Peta hanya untuk tampilan dan hitung jarak.</span>
   </footer>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>

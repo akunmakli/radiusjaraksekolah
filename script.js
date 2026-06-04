@@ -8,6 +8,7 @@ const lngInput=document.getElementById("lngInput");
 const provinceSelect=document.getElementById("provinceSelect");
 const citySelect=document.getElementById("citySelect");
 const districtSelect=document.getElementById("districtSelect");
+const manualDistrictInput=document.getElementById("manualDistrictInput");
 const categorySelect=document.getElementById("categorySelect");
 const radiusSelect=document.getElementById("radiusSelect");
 const schoolSelect=document.getElementById("schoolSelect");
@@ -19,6 +20,26 @@ const debugBox=document.getElementById("debugBox");
 const btnLoadSchools=document.getElementById("btnLoadSchools");
 const btnCalculate=document.getElementById("btnCalculate");
 
+const LOCAL_PROVINCES=[
+  {code:"11",name:"Aceh"},{code:"12",name:"Sumatera Utara"},{code:"13",name:"Sumatera Barat"},
+  {code:"14",name:"Riau"},{code:"15",name:"Jambi"},{code:"16",name:"Sumatera Selatan"},
+  {code:"17",name:"Bengkulu"},{code:"18",name:"Lampung"},{code:"19",name:"Kepulauan Bangka Belitung"},
+  {code:"21",name:"Kepulauan Riau"},{code:"31",name:"DKI Jakarta"},{code:"32",name:"Jawa Barat"},
+  {code:"33",name:"Jawa Tengah"},{code:"34",name:"DI Yogyakarta"},{code:"35",name:"Jawa Timur"},
+  {code:"36",name:"Banten"},{code:"51",name:"Bali"},{code:"52",name:"Nusa Tenggara Barat"},
+  {code:"53",name:"Nusa Tenggara Timur"},{code:"61",name:"Kalimantan Barat"},
+  {code:"62",name:"Kalimantan Tengah"},{code:"63",name:"Kalimantan Selatan"},
+  {code:"64",name:"Kalimantan Timur"},{code:"65",name:"Kalimantan Utara"},
+  {code:"71",name:"Sulawesi Utara"},{code:"72",name:"Sulawesi Tengah"},
+  {code:"73",name:"Sulawesi Selatan"},{code:"74",name:"Sulawesi Tenggara"},
+  {code:"75",name:"Gorontalo"},{code:"76",name:"Sulawesi Barat"},
+  {code:"81",name:"Maluku"},{code:"82",name:"Maluku Utara"},
+  {code:"91",name:"Papua"},{code:"92",name:"Papua Barat"},
+  {code:"93",name:"Papua Selatan"},{code:"94",name:"Papua Tengah"},
+  {code:"95",name:"Papua Pegunungan"},{code:"96",name:"Papua Barat Daya"}
+];
+
+
 document.getElementById("btnLocate").addEventListener("click",getUserLocation);
 document.getElementById("btnManual").addEventListener("click",useManualLocation);
 btnLoadSchools.addEventListener("click",loadSchools);
@@ -26,13 +47,14 @@ btnCalculate.addEventListener("click",calculateSelectedSchoolDistance);
 provinceSelect.addEventListener("change",loadCities);
 citySelect.addEventListener("change",loadDistricts);
 districtSelect.addEventListener("change",clearSchoolData);
+manualDistrictInput.addEventListener("input",clearSchoolData);
 categorySelect.addEventListener("change",clearSchoolData);
 radiusSelect.addEventListener("change",()=>{drawRadius();applyRadiusAndSearch();});
 searchInput.addEventListener("input",applyRadiusAndSearch);
 schoolSelect.addEventListener("change",()=>{btnCalculate.disabled=!schoolSelect.value;if(schoolSelect.value)calculateSelectedSchoolDistance();});
 
 initMap();
-loadProvinces();
+loadLocalProvinces();
 
 function initMap(){
   map=L.map("map").setView(defaultCenter,13);
@@ -45,16 +67,10 @@ function initMap(){
   });
 }
 
-async function loadProvinces(){
-  provinceSelect.innerHTML='<option value="">Memuat provinsi...</option>';
-  try{
-    const data=await proxyGet({type:"provinces"});
-    fillSelect(provinceSelect,data.items||[],"Pilih provinsi");
-    debugBox.textContent=`Provinsi berhasil dimuat.\nSumber: ${data.source || "-"}`;
-  }catch(error){
-    provinceSelect.innerHTML='<option value="">Gagal memuat provinsi</option>';
-    debugBox.textContent="ERROR PROVINSI:\n"+error.message+"\n\nPastikan deploy memakai Netlify CLI/Git, bukan drag and drop biasa.";
-  }
+function loadLocalProvinces(){
+  fillSelect(provinceSelect,LOCAL_PROVINCES,"Pilih provinsi");
+  debugBox.textContent="Provinsi dimuat dari data lokal aplikasi.
+Dropdown provinsi tidak lagi memakai fetch API.";
 }
 
 async function loadCities(){
@@ -67,13 +83,13 @@ async function loadCities(){
   if(!provinceCode)return;
   try{
     citySelect.innerHTML='<option value="">Memuat kabupaten/kota...</option>';
-    const data=await proxyGet({type:"regencies",code:provinceCode});
+    const data=await getRegencies(provinceCode);
     fillSelect(citySelect,data.items||[],"Pilih kabupaten/kota");
     citySelect.disabled=false;
     debugBox.textContent=`Kabupaten/kota berhasil dimuat.\nSumber: ${data.source || "-"}`;
   }catch(error){
     citySelect.innerHTML='<option value="">Gagal memuat kabupaten/kota</option>';
-    debugBox.textContent="ERROR KABUPATEN/KOTA:\n"+error.message;
+    debugBox.textContent="ERROR KABUPATEN/KOTA:\n"+error.message+"\n\nIsi kode kecamatan manual jika tahu kodenya.";
   }
 }
 
@@ -85,14 +101,45 @@ async function loadDistricts(){
   if(!cityCode)return;
   try{
     districtSelect.innerHTML='<option value="">Memuat kecamatan...</option>';
-    const data=await proxyGet({type:"districts",code:cityCode});
+    const data=await getDistricts(cityCode);
     fillSelect(districtSelect,data.items||[],"Pilih kecamatan");
     districtSelect.disabled=false;
     debugBox.textContent=`Kecamatan berhasil dimuat.\nSumber: ${data.source || "-"}`;
   }catch(error){
     districtSelect.innerHTML='<option value="">Gagal memuat kecamatan</option>';
-    debugBox.textContent="ERROR KECAMATAN:\n"+error.message;
+    debugBox.textContent="ERROR KECAMATAN:\n"+error.message+"\n\nIsi kode kecamatan manual jika tahu kodenya.";
   }
+}
+
+
+async function getRegencies(provinceCode){
+  const sources=[
+    async()=>await proxyGet({type:"regencies",code:provinceCode}),
+    async()=>{
+      const data=await fetchJson(`https://www.emsifa.com/api-wilayah-indonesia/api/regencies/${provinceCode}.json`);
+      return {source:"emsifa direct",items:normalizeEmsifa(data)};
+    },
+    async()=>{
+      const data=await fetchJson(`https://wilayah.id/api/regencies/${provinceCode}.json`);
+      return {source:"wilayah.id direct",items:normalizeWilayahId(data.data)};
+    }
+  ];
+  return await trySources(sources);
+}
+
+async function getDistricts(cityCode){
+  const sources=[
+    async()=>await proxyGet({type:"districts",code:cityCode}),
+    async()=>{
+      const data=await fetchJson(`https://www.emsifa.com/api-wilayah-indonesia/api/districts/${cityCode}.json`);
+      return {source:"emsifa direct",items:normalizeEmsifa(data)};
+    },
+    async()=>{
+      const data=await fetchJson(`https://wilayah.id/api/districts/${cityCode}.json`);
+      return {source:"wilayah.id direct",items:normalizeWilayahId(data.data)};
+    }
+  ];
+  return await trySources(sources);
 }
 
 async function proxyGet(params){
@@ -106,6 +153,46 @@ async function proxyGet(params){
     throw new Error(data.error || `HTTP ${res.status}`);
   }
   return data;
+}
+
+
+async function trySources(sources){
+  const errors=[];
+  for(const fn of sources){
+    try{
+      const result=await fn();
+      if(Array.isArray(result.items)&&result.items.length>0)return result;
+      errors.push(`${result.source || "unknown"}: Sumber kosong.`);
+    }catch(error){
+      errors.push(error.message);
+    }
+  }
+  throw new Error(errors.join("\n"));
+}
+
+function normalizeWilayahId(items){
+  return (items||[]).map(item=>({code:String(item.code||item.id||""),name:item.name||item.value||""})).filter(x=>x.code&&x.name);
+}
+
+function normalizeEmsifa(items){
+  return (items||[]).map(item=>({code:String(item.id||item.code||""),name:item.name||item.value||""})).filter(x=>x.code&&x.name);
+}
+
+async function fetchJson(url){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),18000);
+  try{
+    const res=await fetch(url,{signal:controller.signal});
+    if(!res.ok){const text=await res.text();throw new Error(`HTTP ${res.status}: ${text.slice(0,180)}`);}
+    return await res.json();
+  }finally{clearTimeout(timer);}
+}
+
+function getDistrictCode(){
+  const manual=manualDistrictInput.value.trim();
+  if(manual)return stripDots(manual);
+  if(districtSelect.value)return stripDots(districtSelect.value);
+  return "";
 }
 
 function fillSelect(select,items,placeholder){
@@ -163,13 +250,13 @@ function drawRadius(){
 
 async function loadSchools(){
   if(!userLocation){alert("Tentukan lokasi kamu dulu.");return;}
-  if(!districtSelect.value){alert("Pilih provinsi, kabupaten/kota, dan kecamatan dulu.");return;}
+  const districtCode=getDistrictCode();
+  if(!districtCode){alert("Pilih kecamatan atau isi kode kecamatan manual.");return;}
   clearSelectedSchoolView();
   clearSchoolMarkers();
 
   const category=categorySelect.value;
-  const districtCode=stripDots(districtSelect.value);
-  const districtName=getSelectedText(districtSelect);
+  const districtName=getSelectedText(districtSelect) || "Kode manual " + districtCode;
   const radiusKm=parseInt(radiusSelect.value,10)/1000;
 
   summary.innerHTML=`Mengambil data ${category} di ${districtName}...`;
